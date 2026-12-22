@@ -470,13 +470,18 @@ docker build \
 cd ../..
 ```
 
-Set the tool and licence locations for this host. Do not assume paths copied
-from another machine:
+Set the tool and licence locations for this host. The 2025.2 tools are on the
+moved HDD at the path below. Replace the licence path with a real licence file
+or directory before building; the current host's `~/.Xilinx` directory contains
+no `.lic` file:
 
 ```bash
-export XILINX_TOOLS=/tools/Xilinx/2025.2
-export XILINXD_LICENSE_FILE="$HOME/.Xilinx"
+export XILINX_TOOLS=/data/tools/Xilinx/2025.2
+export XILINXD_LICENSE_FILE=/path/to/licence.lic
 ```
+
+If using a `port@server` licence instead of a file, pass the variable with
+`-e XILINXD_LICENSE_FILE` but omit the licence `-v` mount in the command below.
 
 The normal RFSoC4x2 remote-image target rebuilds the `pynq-cpp` recipe from the
 checked-out sources and produces a useful integration image:
@@ -487,8 +492,13 @@ docker run --init --rm --network host \
   -v "$XILINX_TOOLS:$XILINX_TOOLS:ro" \
   -v "$XILINXD_LICENSE_FILE:$XILINXD_LICENSE_FILE" \
   -v "$PWD:/workspace" --privileged pynqdock:latest \
-  bash -lc 'cd /workspace/pynq/sdbuild && make BOARDS=RFSoC4x2 pynqremote_RFSoC4x2'
+  bash -lc 'cd /workspace/pynq/sdbuild && make BOARDDIR=/workspace/boards BOARDS=RFSoC4x2 pynqremote_RFSoC4x2'
 ```
+
+`BOARDDIR=/workspace/boards` is necessary because RFSoC4x2 is defined in the
+RFSoC-PYNQ parent repository, outside the PYNQ submodule's `boards/` directory.
+Keep the checkout mounted at `/workspace`: the existing EDF cache's
+`local.conf` refers to `/workspace/pynq/sdbuild/edf-cache`.
 
 `build_edf_remote_rootfs.sh` runs `cleansstate` for `pynq-cpp`, so edits should
 not be hidden by an old sstate object. The full image is expected at:
